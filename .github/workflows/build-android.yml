@@ -1,0 +1,81 @@
+name: Build Zenvqo Android APK
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/build-android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout academy
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+          cache-disabled: true
+      - name: Install Android SDK packages
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Include offline web application
+        run: |
+          mkdir -p android/app/src/main/assets
+          cp index.html android/app/src/main/assets/index.html
+      - name: Compile signed debug APK
+        run: gradle --no-daemon -p android :app:assembleDebug
+      - name: Verify package and signature
+        run: |
+          set -eu
+          mkdir -p dist
+          cp android/app/build/outputs/apk/debug/app-debug.apk dist/Zenvqo-GATE-DA-Academy-v1.0.0.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs dist/Zenvqo-GATE-DA-Academy-v1.0.0.apk
+          unzip -l dist/Zenvqo-GATE-DA-Academy-v1.0.0.apk | grep 'assets/index.html'
+          sha256sum dist/Zenvqo-GATE-DA-Academy-v1.0.0.apk > dist/SHA256SUMS.txt
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Zenvqo-GATE-DA-Academy-Android
+          path: dist/
+          if-no-files-found: error
+          retention-days: 30
+
+  release:
+    name: Publish verified APK
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    timeout-minutes: 5
+    steps:
+      - name: Download verified build
+        uses: actions/download-artifact@v4
+        with:
+          name: Zenvqo-GATE-DA-Academy-Android
+          path: dist
+      - name: Publish APK to GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          GH_RUN_ID: ${{ github.run_id }}
+          GH_COMMIT: ${{ github.sha }}
+        run: |
+          set -eu
+          tag="android-v1.0.0-${GH_RUN_ID}"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" dist/Zenvqo-GATE-DA-Academy-v1.0.0.apk dist/SHA256SUMS.txt --clobber
+          else
+            gh release create "$tag" dist/Zenvqo-GATE-DA-Academy-v1.0.0.apk dist/SHA256SUMS.txt --target "$GH_COMMIT" --title "Zenvqo GATE DA Academy Android v1.0.0" --notes "Installable debug-signed APK containing the offline academy. Debug signing is for testing, not Google Play release."
+          fi
