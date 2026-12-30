@@ -42,10 +42,10 @@ jobs:
         run: |
           set -eu
           mkdir -p dist
-          cp android/app/build/outputs/apk/debug/app-debug.apk dist/Zenvqo-GATE-DA-Academy-v1.0.0.apk
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs dist/Zenvqo-GATE-DA-Academy-v1.0.0.apk
-          unzip -l dist/Zenvqo-GATE-DA-Academy-v1.0.0.apk | grep 'assets/index.html'
-          sha256sum dist/Zenvqo-GATE-DA-Academy-v1.0.0.apk > dist/SHA256SUMS.txt
+          cp android/app/build/outputs/apk/debug/app-debug.apk dist/Zenvqo-GATE-DA-Academy-v1.1.0.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs dist/Zenvqo-GATE-DA-Academy-v1.1.0.apk
+          unzip -l dist/Zenvqo-GATE-DA-Academy-v1.1.0.apk | grep 'assets/index.html'
+          sha256sum dist/Zenvqo-GATE-DA-Academy-v1.1.0.apk > dist/SHA256SUMS.txt
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
@@ -75,9 +75,9 @@ jobs:
           GH_COMMIT: ${{ github.sha }}
         run: |
           set -eu
-          tag="android-v1.0.0-${GH_RUN_ID}"
+          tag="android-v1.1.0-${GH_RUN_ID}"
           if gh release view "$tag" >/dev/null 2>&1; then
-            gh release upload "$tag" dist/Zenvqo-GATE-DA-Academy-v1.0.0.apk dist/SHA256SUMS.txt --clobber
+            gh release upload "$tag" dist/Zenvqo-GATE-DA-Academy-v1.1.0.apk dist/SHA256SUMS.txt --clobber
           else
-            gh release create "$tag" dist/Zenvqo-GATE-DA-Academy-v1.0.0.apk dist/SHA256SUMS.txt --target "$GH_COMMIT" --title "Zenvqo GATE DA Academy Android v1.0.0" --notes "Installable debug-signed APK containing the offline academy. Debug signing is for testing, not Google Play release."
+            gh release create "$tag" dist/Zenvqo-GATE-DA-Academy-v1.1.0.apk dist/SHA256SUMS.txt --target "$GH_COMMIT" --title "Zenvqo GATE DA Academy Android v1.1.0" --notes "Installable offline academy with 103 expanded lessons and 41 chapter readers (85 study pages each). Debug signing is for testing, not Google Play release."
           fi
